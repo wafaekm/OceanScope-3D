@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression WebGL 2 · Courants de surface</title>
+  <p id="result" role="status">Calcul de 48 images dans le détroit…</p>
+  <canvas id="flow"></canvas>
+  <script src="/Cesium/Cesium.js"></script>
+  <script type="module">
+    import { createCurrent } from "../src/current.js";
+    const result = document.getElementById("result");
+    try {
+      const C = window.Cesium;
+      const mask = new Int16Array(
+        await (await fetch("/etopo.bin")).arrayBuffer(),
+      );
+      const archive = await (await fetch("/archive.json")).json();
+      const camera = {
+        viewMatrix: C.Matrix4.inverseTransformation(
+          C.Transforms.eastNorthUpToFixedFrame(
+            C.Cartesian3.fromDegrees(-5.59, 35.95),
+          ),
+          new C.Matrix4(),
+        ),
+        frustum: {
+          projectionMatrix: C.Matrix4.computeOrthographicOffCenter(
+            -15000,
+            15000,
+            -7000,
+            7000,
+            -2000,
+            2000,
+            new C.Matrix4(),
+          ),
+        },
+      };
+      const canvas = document.getElementById("flow");
+      const renderer = createCurrent(canvas, mask, C, camera);
+      const gl = canvas.getContext("webgl2");
+      function image() {
+        const rgba = new Uint8Array(canvas.width * canvas.height * 4);
+        gl.readPixels(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          rgba,
+        );
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR) throw Error(`Erreur WebGL : ${error}`);
+        return rgba.filter((value, i) => i % 4 === 3);
+      }
+      renderer.set(archive, 9);
+      for (let i = 0; i < 48; i++) renderer.render(0.1);
+      const before = image();
+      renderer.render(0.1);
+      const after = image();
+      if (
+        !before.some((a) => a > 32) ||
+        !after.some((a, i) => a > 32 && before[i] < 8)
+      )
+        throw Error("Courant absent ou immobile dans le chenal.");
+      renderer.set([], 0);
+      renderer.render(0.1);
+      if (image().some((a) => a > 0))
+        throw Error("Traînée affichée sans donnée de modèle.");
+      result.textContent =
+        "Réussi : les courants restent visibles et mobiles à 10 images/s et disparaissent sans données.";
+      result.dataset.status = "ok";
+    } catch (error) {
+      result.textContent = "Échec : " + error.message;
+      result.dataset.status = "erreur";
+      throw error;
+    }
+  </script>
+</html>

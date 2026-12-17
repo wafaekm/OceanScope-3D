@@ -1,0 +1,19 @@
+{
+  "name": "oceanscope-3d",
+  "type": "module",
+  "private": true,
+  "version": "0.10.0",
+  "scripts": {
+    "dev": "vite",
+    "tiles": "node scripts/tiles.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cesium": "1.132.0",
+    "prettier": "3.10.3",
+    "vite": "7.3.8",
+    "vite-plugin-static-copy": "3.4.0"
+  }
+}

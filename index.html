@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OceanScope 3D · Traverser Gibraltar</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <article id="story" hidden aria-labelledby="headline">
+      <div id="progress"></div>
+      <button id="leave" aria-label="Quitter la visite">×</button>
+      <div id="chapter"></div>
+      <h2 tabindex="-1" id="headline"></h2>
+      <p id="copy"></p>
+      <div id="evidence"></div>
+      <div id="exchange" hidden>
+        <div>Atlantique <b>⟶</b> Méditerranée</div>
+        <div>Atlantique <b>⟵</b> Méditerranée</div>
+        <a
+          href="https://modis.gsfc.nasa.gov/gallery/individual.php?db_date=2026-01-11"
+          target="_blank"
+          rel="noopener"
+          >Échanges moyens · NASA MODIS ↗</a
+        >
+      </div>
+      <div id="steps">
+        <button id="previous" aria-label="Étape précédente">←</button
+        ><button id="forward"></button>
+      </div>
+    </article>
+    <div id="map"></div>
+    <canvas id="earth" hidden></canvas><canvas id="gpu"></canvas>
+    <div id="water"></div>
+    <div id="station" hidden></div>
+    <canvas id="overlay"></canvas>
+    <header>
+      <button
+        id="brand"
+        title="Recentrer sur le détroit"
+        aria-label="OceanScope 3D, accueil"
+      >
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <rect width="40" height="40" fill="#1153a4" rx="3" />
+          <g fill="none" stroke="white" stroke-width="2.3">
+            <path
+              d="M5 16C13 15 13 6 21 9S27 16 35 12M5 22C13 21 13 12 21 15S27 22 35 18M5 28C13 27 13 18 21 21S27 28 35 24"
+            />
+            <path stroke="#74e1f3" d="M5 34C13 33 13 24 21 27S27 34 35 30" />
+          </g></svg
+        ><strong>OceanScope <em>3D</em></strong>
+      </button>
+      <form id="searchBox">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6" /></svg
+        ><input
+          type="search"
+          id="search"
+          aria-label="Rechercher un lieu"
+          autocomplete="off"
+          placeholder="Rechercher un lieu, un port…"
+        />
+        <div id="results" hidden></div>
+      </form>
+      <div id="actions">
+        <button
+          id="studyOpen"
+          aria-controls="study"
+          title="Atelier : pont ou tunnel ?"
+          aria-label="Atelier : pont ou tunnel ?"
+        >
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 17h20M6 20V5m12 15V5M2 15l4-8 6 8 6-8 4 8" />
+          </svg>
+          <span>Pont ou tunnel ?</span>
+        </button>
+        <button id="studyExit" hidden>
+          Carte libre <span aria-hidden="true">↗</span>
+        </button>
+        <button
+          id="tour"
+          aria-controls="story"
+          aria-expanded="false"
+          title="Visite guidée"
+          aria-label="Visite guidée"
+        >
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1ZM12 6v14" /></svg
+          ><span>Visite guidée</span>
+        </button>
+        <button id="cut" title="Coupe bathymétrique">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4v16h18M6 9l4 5 5-7 6 6" /></svg
+          ><span>Coupe</span></button
+        ><button id="dive" title="Plongée ou retour en surface">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 2v12m-5-5 5 5 5-5M2 19q2-3 5 0t5 0 5 0 5 0" /></svg
+          ><span>Plonger</span></button
+        ><button id="info" aria-label="Sources et commandes">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 16v-5m0-4v.2"
+            /></svg
+          ><span>Aide</span>
+        </button>
+      </div>
+    </header>
+    <article id="study" hidden aria-labelledby="studyTitle">
+      <div class="study-top">
+        <div class="eyebrow">
+          <i></i> Atlas de décision <b>01 / Gibraltar</b>
+        </div>
+        <div id="studySteps" role="group" aria-label="Chapitres de l’atelier">
+          <button>01 <b>Site</b></button><button>02 <b>Pont</b></button
+          ><button>03 <b>Tunnel</b></button><button>04 <b>Bilan</b></button>
+        </div>
+      </div>
+      <div class="study-scroll">
+        <div class="study-kicker" id="studyKicker"></div>
+        <h1 id="studyTitle" tabindex="-1"></h1>
+        <p id="studyLead"></p>
+        <fieldset id="studyAxes">
+          <legend>Tracé à examiner <span>· hypothèse</span></legend>
+          <button aria-pressed="true">Axe Tarifa</button
+          ><button aria-pressed="false">Axe Ouest</button>
+        </fieldset>
+        <div id="studyValues">
+          <div>
+            <small>Distance A–B</small><strong id="axisLength"></strong>
+          </div>
+          <div>
+            <small>Fond le plus bas</small><strong id="axisDepth"></strong>
+          </div>
+        </div>
+        <div data-panel="0" class="study-note">
+          <b>Ce que disent les chiffres</b>
+          La distance joint deux repères à terre sur l’ellipsoïde WGS84 ; ce
+          n’est ni la longueur d’un ouvrage ni la seule largeur d’eau. Le
+          minimum est interpolé sur la grille NOAA, pas sondé sur place.
+        </div>
+        <div data-panel="1" hidden>
+          <div class="study-test">
+            <label for="loadNotch"
+              >Essai du tablier <b id="notchValue"></b
+            ></label>
+            <div class="notch-track">
+              <input
+                id="loadNotch"
+                type="range"
+                min="0"
+                max="4"
+                step="1"
+                value="0"
+              />
+            </div>
+            <div class="study-scale">
+              <span>Référence · 0</span><strong>Limite fictive · 3/4</strong>
+            </div>
+            <p id="testState" role="status"></p>
+            <div class="study-test-actions">
+              <button id="testLimit">Franchir la limite</button
+              ><button id="testReset">Réinitialiser</button>
+            </div>
+          </div>
+          <p class="study-note">
+            <b>Hypothèse pédagogique</b>Le curseur commande un dessin, pas une
+            force. La rupture au troisième cran est écrite à l’avance. Ni les
+            dimensions ni la résistance du pont ne sont calculées.
+          </p>
+          <p class="study-note">
+            <b>En mer · exemple du modèle de surface</b
+            ><span id="studySea"></span> Cette seule échéance ne décrit ni la
+            houle extrême ni le courant au pied des appuis.
+            <a
+              href="https://open-meteo.com/en/docs/marine-weather-api"
+              target="_blank"
+              rel="noopener"
+              >Open-Meteo Marine ↗</a
+            >
+          </p>
+        </div>
+        <div data-panel="2" hidden>
+          <figure id="studySection">
+            <figcaption>Coupe A–B <span>Altitudes en mètres</span></figcaption>
+            <svg
+              id="studyPlot"
+              viewBox="0 0 340 154"
+              role="img"
+              aria-label="Profil du terrain et galerie fictive sous le fond marin"
+            ></svg>
+            <div class="section-key">
+              <span>Relief ETOPO</span><span>Galerie fictive</span
+              ><span>Sous-sol inconnu</span>
+            </div>
+            <p class="study-note">
+              Le tronçon est dessiné 80 m sous le point bas pour rester lisible.
+              Ce décalage n’est pas une prescription de couverture ; les rampes
+              ne sont pas représentées.
+            </p>
+          </figure>
+          <p class="study-note">
+            <b>Un indice, pas une couche cartographiée</b>Des forages
+            historiques ont rencontré des brèches dans d’anciens chenaux. Le
+            <a
+              href="https://digitallibrary.un.org/record/749817/files/E_2013_21-FR.pdf"
+              target="_blank"
+              rel="noopener"
+              >rapport ONU de 2013 ↗</a
+            >
+            ne permet pas de reporter ces matériaux sur ces deux axes. Des
+            terrains hétérogènes peuvent changer la tenue du front de creusement
+            : il faut en reconnaître la continuité et la perméabilité. La
+            hachure ne désigne aucune roche.
+          </p>
+        </div>
+        <div data-panel="3" hidden>
+          <div id="axisComparison"></div>
+          <dl class="study-decisions">
+            <dt>Pont · Peut-on fonder les appuis ?</dt>
+            <dd>
+              Portance et affouillement inconnus. Croiser sondages, séries de
+              vagues et de courants avec les couloirs de navigation et les vents
+              extrêmes.
+            </dd>
+            <dt>Tunnel · Où et comment creuser ?</dt>
+            <dd>
+              Continuité du terrain et venues d’eau inconnues. Imager le
+              sous-sol par sismique, vérifier par carottages et essais de
+              perméabilité ; confronter la couverture et les rampes au service
+              ferroviaire.
+            </dd>
+            <dt>Avant de choisir</dt>
+            <dd>
+              Affiner la bathymétrie multifaisceaux, étudier les milieux marins
+              et les accès à terre. Comparer sécurité, exploitation, coûts et
+              impacts sur les mêmes hypothèses, y compris sans nouvel ouvrage.
+            </dd>
+          </dl>
+        </div>
+        <a
+          class="study-source"
+          href="https://doi.org/10.25921/fd45-gt74"
+          target="_blank"
+          rel="noopener"
+          >Source du relief · NOAA ETOPO 2022, 15″ ↗</a
+        >
+      </div>
+      <div class="study-nav">
+        <button id="studyPrev" aria-label="Chapitre précédent">←</button>
+        <button id="studyNext"></button>
+      </div>
+    </article>
+    <div id="studyPlate" hidden>
+      <span id="plateIndex"></span><strong id="plateTitle"></strong
+      ><small id="plateDetail"></small>
+    </div>
+    <button id="studyFrame" hidden title="Rétablir le cadrage du chapitre">
+      ◎ &nbsp; Recadrer
+    </button>
+    <div id="maps">
+      <button id="fold" aria-expanded="true">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" /></svg
+        >Cartes<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M6 15l6-6 6 6" />
+        </svg>
+      </button>
+      <div id="chooser">
+        <nav aria-label="Fonds de carte">
+          <button><canvas></canvas>Bathymétrie</button
+          ><button><canvas></canvas>Température</button
+          ><button><canvas></canvas>Vagues</button
+          ><button class="on"><canvas></canvas>Vue satellite</button>
+        </nav>
+        <button
+          id="flow"
+          title="Courants de surface · GPU"
+          aria-pressed="false"
+        >
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M2 7q3-3 6 0t7 0 7 0M2 12q3-3 6 0t7 0 7 0M2 17q3-3 6 0t7 0 7 0"
+            /></svg
+          ><span
+            >Courants<small>Surface interpolée · animation × 972</small></span
+          ><i></i>
+        </button>
+        <div id="cityRow">
+          <button id="visit">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path
+                d="M2 21h20M4 21V8h7v13m0-16 9-3v19M7 11v2m0 3v2m8-11v2m0 3v2m0 3v2"
+              /></svg
+            ><span
+              >Bâtiments 3D<small id="tileState"
+                >Port de Gibraltar ↗</small
+              ></span
+            ></button
+          ><input
+            id="city"
+            type="checkbox"
+            checked
+            aria-label="Afficher les bâtiments de Gibraltar"
+          />
+        </div>
+        <div id="planet">
+          <button id="world">
+            <svg class="icon" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <ellipse cx="12" cy="12" rx="4" ry="10" />
+              <path d="M2 12h20" /></svg
+            >Globe</button
+          ><button id="ionOpen">Cesium ion</button>
+        </div>
+        <button id="catalog">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" /></svg
+          >Couches de données<b></b>
+        </button>
+      </div>
+    </div>
+    <section hidden>
+      <button id="collapse" aria-label="Fermer les indicateurs">×</button
+      ><small>Point en mer</small>
+      <h2 id="coords">Sélection en cours</h2>
+      <div id="details">
+        <div id="metrics"></div>
+        <small>Hauteur des vagues sur 72 h</small
+        ><svg id="chart" viewBox="0 0 240 52"></svg>
+        <div id="cell"></div>
+        <button id="compare">Comparer à cette heure</button>
+        <div id="delta" hidden></div>
+      </div>
+    </section>
+    <div id="building" hidden>
+      <button id="unselect" aria-label="Fermer la fiche">×</button
+      ><small>Bâtiment à Gibraltar</small>
+      <h2 id="bname"></h2>
+      <div id="binfo"></div>
+      <a id="burl" target="_blank" rel="noopener">Fiche OSM ↗</a
+      ><a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener"
+        >© OpenStreetMap contributors</a
+      >
+    </div>
+    <div id="camera">
+      <button id="viewMenu" aria-expanded="false">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10" /></svg
+        ><span>Détroit de Gibraltar</span
+        ><svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <div id="views" hidden>
+        <button>Détroit de Gibraltar</button><button>Vue verticale</button
+        ><button>Chenal</button><button>Rocher de Gibraltar</button
+        ><button>Port de Gibraltar</button>
+      </div>
+    </div>
+    <aside>
+      <button
+        id="orient"
+        aria-label="Orienter au nord"
+        title="Orienter au nord"
+      >
+        <svg id="north" viewBox="0 0 32 32" width="32" height="32">
+          <path fill="#cb3838" d="M16 1l6 16-6-3-6 3Z" />
+          <path fill="#536679" d="M16 31l-6-14 6 3 6-3Z" />
+        </svg></button
+      ><button
+        id="tilt"
+        aria-pressed="false"
+        aria-label="Incliner la vue en glissant"
+        title="Incliner la vue en glissant"
+      >
+        <svg class="icon" viewBox="0 0 24 24">
+          <path d="M2 19l5-9h10l5 9zM12 14V2m-4 4 4-4 4 4" />
+        </svg></button
+      ><button id="plus" aria-label="Zoom avant" title="Zoom avant">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 12h16M12 4v16" />
+        </svg></button
+      ><button id="minus" aria-label="Zoom arrière" title="Zoom arrière">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 12h16" />
+        </svg></button
+      ><button id="reset" aria-label="Vue initiale" title="Vue initiale">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M2 11l10-9 10 9M5 9v12h5v-7h4v7h5V9" />
+        </svg></button
+      ><button
+        id="orbit"
+        aria-label="Rotation automatique"
+        title="Rotation automatique"
+      >
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M5 5a10 10 0 1 1-2 10M5 1v6h6M10 9l5 3-5 3z" />
+        </svg>
+      </button>
+    </aside>
+    <div id="profile" hidden>
+      <div class="tools">
+        <strong>Coupe A–B</strong><span id="summary" aria-live="polite"></span
+        ><button id="again">Retracer</button
+        ><button id="save" aria-label="Exporter la coupe CSV">CSV ↓</button
+        ><button id="closePlot" aria-label="Fermer la coupe">×</button>
+      </div>
+      <div id="transect">
+        <div id="profilePlot">
+          <svg
+            id="plot"
+            viewBox="0 0 600 100"
+            preserveAspectRatio="none"
+            aria-label="Profil du fond en mètres"
+          ></svg>
+          <div id="guide"></div>
+        </div>
+        <input
+          type="range"
+          min="0"
+          id="cursor"
+          aria-label="Distance depuis A"
+        />
+        <div class="ends">
+          <span>A · 0 km</span><b id="readout"></b><span>B · ETOPO 2022</span>
+        </div>
+      </div>
+    </div>
+    <div id="legend">
+      <small id="unit"></small>
+      <div id="bar"></div>
+      <div id="ticks"></div>
+    </div>
+    <div id="layers" hidden>
+      <button id="dismiss" aria-label="Fermer les couches">×</button>
+      <h2>Couches de données</h2>
+      <div id="options"></div>
+      <p>
+        Clique sur un repère pour consulter sa source. Un chiffre regroupe
+        plusieurs points. Les flèches indiquent où souffle le vent.
+      </p>
+      <button id="clear">Tout masquer</button
+      ><a href="./observations.geojson" download>GeoJSON ↓</a>
+    </div>
+    <div id="feature" hidden>
+      <button id="hideFeature" aria-label="Fermer la fiche">×</button
+      ><small id="category"></small>
+      <h2 id="objectName"></h2>
+      <p id="objectData"></p>
+      <button id="focus">Centrer</button><button id="nextFeature"></button
+      ><a id="ref" target="_blank" rel="noopener">Source ↗</a>
+    </div>
+    <footer>
+      <button id="play" aria-label="Lecture ou pause">▶︎</button
+      ><b id="date"></b>
+      <div id="track">
+        <input
+          aria-label="Heure UTC"
+          type="range"
+          min="0"
+          max="71"
+          value="0"
+          id="time"
+        />
+        <div id="days"></div>
+      </div>
+      <button id="speed">1×</button>
+    </footer>
+    <div id="status">
+      <span id="center"></span><button id="source">Chargement…</button>
+      <div id="credit">
+        © OpenStreetMap contributors · GeoNames · GBIF · Copernicus DEM · © EOX
+        Sentinel-2 2016 · NOAA ETOPO 2022 · Open-Meteo / Météo-France / DWD /
+        Copernicus Marine ·
+        <span id="scale">Terres ×1,65</span> · Hors navigation
+      </div>
+    </div>
+    <dialog>
+      <form method="dialog"><button>Fermer ×</button></form>
+      <small>OCÉANOGRAPHIE · GIBRALTAR</small>
+      <h2>Lire la carte</h2>
+      <p>
+        Glisse pour déplacer la carte, utilise la molette pour zoomer et Maj +
+        glisser pour orienter la vue. En plongée, glisse pour tourner. Clique en
+        mer puis sur la courbe pour changer d’heure.
+      </p>
+      <h3>Données ouvertes</h3>
+      <p>
+        Ports, phares, plages, sommets et hauts-fonds proviennent de
+        <a href="https://www.geonames.org/" target="_blank" rel="noopener"
+          >GeoNames</a
+        >
+        (CC BY 4.0). Les observations de cétacés sont des archives GBIF sous
+        CC0, limitées aux positions avec une incertitude déclarée de 5 km
+        maximum. Leur présence passée ne prédit pas leur présence actuelle. Le
+        vent à 10 m vient du modèle Open-Meteo. Les mailles affichées sont les
+        points renvoyés par les API.
+      </p>
+      <p>
+        Relief terrestre et ombrage dérivés de Copernicus DEM GLO-30. Produced
+        using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence
+        and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
+        and ESA, all rights reserved. The organisations in charge of the
+        Copernicus programme by law or by delegation do not incur any liability
+        for any use of the Copernicus WorldDEM-30.
+      </p>
+      <h3>Globe et bâtiments</h3>
+      <p>
+        Utilise Globe pour explorer le monde ou Bâtiments 3D pour rejoindre le
+        port. Le zoom près de Gibraltar active les 3D Tiles locales. Le fond
+        mondial de base est Natural Earth II. Le rendu logiciel utilise une vue
+        sphérique verticale. Les services Cesium ion sont facultatifs et
+        nécessitent WebGL 2.
+      </p>
+      <h3>Port de Gibraltar</h3>
+      <p>
+        Cliquer sur un bâtiment pour consulter sa fiche. Les volumes, couleurs,
+        fenêtres et ombres sont interprétés. Les hauteurs manquantes sont
+        estimées selon le type et la surface du bâtiment. Les rues et les
+        emprises proviennent de
+        <a href="https://www.openstreetmap.org/copyright"
+          >© OpenStreetMap contributors</a
+        >.
+        <a href="./harbour.json" download
+          >Télécharger la base dérivée sous ODbL 1.0</a
+        >.
+      </p>
+      <h3>Vue de surface</h3>
+      <p>
+        Les terres utilisent la mosaïque
+        <a href="https://cloudless.eox.at/" target="_blank" rel="noopener"
+          >EOxCloudless</a
+        >
+        par EOX IT Services GmbH, données Copernicus Sentinel 2016 modifiées,
+        sous
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener"
+          >CC BY 4.0</a
+        >. Les couleurs et l’ombrage sont adaptés au relief. La mer est
+        représentée au niveau moyen. Les reflets sont illustratifs. Active
+        Courants pour afficher le déplacement simulé.
+      </p>
+      <h3>Coupe bathymétrique</h3>
+      <p>
+        Coupe ouvre un exemple du nord au sud. Choisis Retracer puis deux points
+        en mer distants d’au moins 500 m. Survole le profil ou utilise le
+        curseur pour situer une profondeur. En haut du graphique, le zéro
+        correspond à la surface. Le bas de la courbe indique la profondeur
+        maximale. La distance suit la géodésique WGS84. Les profondeurs
+        positives sont interpolées sur ETOPO, tous les 150 m au plus. Cet
+        échantillonnage ne change pas la résolution de la grille. Le trait est
+        superposé au relief, y compris derrière les crêtes.
+      </p>
+      <h3>Relief sous-marin</h3>
+      <p>
+        <a
+          href="https://doi.org/10.25921/fd45-gt74"
+          target="_blank"
+          rel="noopener"
+          >NOAA ETOPO 2022</a
+        >
+        · grille de 15 secondes d’arc. Le rendu amplifie les profondeurs neuf
+        fois et les hauteurs terrestres trois fois. Les lignes sur le fond
+        marquent des intervalles de 100 m. Les profondeurs affichées restent en
+        mètres réels. La plongée explore un secteur prédéfini du chenal.
+      </p>
+      <h3>Prévisions de surface</h3>
+      <p>
+        <a
+          href="https://open-meteo.com/en/docs/marine-weather-api"
+          target="_blank"
+          rel="noopener"
+          >Open-Meteo Marine</a
+        >
+        · 13 points de modèle. Le panneau donne la maille proche. Les cartes de
+        température et de vagues interpolent les valeurs entre les points et les
+        extrapolent au-delà. Les vagues sont indiquées par leur provenance, le
+        courant par sa destination.
+      </p>
+      <p>
+        Les particules suivent les courants de surface à vitesse accélérée (×
+        972). Le champ interpolé reste fixe à chaque échéance. Ces traces
+        illustrent la direction et la vitesse, sans prédire les trajectoires.
+        Elles disparaissent en immersion. Le repli hors ligne utilise les
+        prévisions archivées du 16 au 18 décembre 2026.
+      </p>
+      <small>USAGE EXPLORATOIRE · HORS NAVIGATION</small>
+    </dialog>
+    <dialog id="ion">
+      <button id="ionClose">Fermer ×</button>
+      <h2>Couches mondiales</h2>
+      <p>
+        Le globe Natural Earth et les 2 147 bâtiments du port fonctionnent sans
+        compte. Pour les services mondiaux, utilise un jeton public Cesium ion
+        limité à la lecture des ressources. Il reste en mémoire dans cet onglet
+        jusqu’au rechargement.
+      </p>
+      <input
+        type="password"
+        id="token"
+        autocomplete="off"
+        placeholder="Jeton public de lecture"
+        aria-label="Jeton public Cesium ion"
+      /><button id="connect">Activer</button>
+      <button id="ionReturn" hidden>Voir les couches sur le globe</button>
+      <p id="ionMessage" role="status"></p>
+      <label
+        ><input disabled type="checkbox" id="terrain" /> Cesium World
+        Terrain</label
+      ><label
+        ><input disabled type="checkbox" id="osm" /> Cesium OSM Buildings</label
+      ><label
+        ><input disabled type="checkbox" id="aerial" /> Imagerie aérienne
+        mondiale</label
+      >
+      <p>
+        Sur le globe, zoome pour consulter ces couches. Retourne au détroit pour
+        retrouver le maillage océanographique et la couche locale.
+      </p>
+    </dialog>
+    <output>Préparation du relief…</output>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
